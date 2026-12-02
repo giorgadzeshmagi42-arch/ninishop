@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STYLISH — ონლაინ ტანსაცმლის მაღაზია</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Noto Sans Georgian', sans-serif; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-900 min-h-screen flex flex-col">
+
+  <!-- ზედა ნავიგაცია -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="text-xl font-bold tracking-tight">STYLISH<span class="text-amber-600">.</span></span>
+        <span id="adminBadge" class="hidden text-xs bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full font-medium">
+          ადმინის რეჟიმი
+        </span>
+      </div>
+
+      <div class="flex-1 max-w-md hidden sm:block">
+        <input id="searchInput" type="text" placeholder="მოძებნე ტანსაცმელი..."
+          class="w-full px-3.5 py-1.5 text-sm bg-stone-100 rounded-lg border border-transparent focus:border-stone-400 focus:bg-white outline-none" />
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="openAdminPanelBtn" onclick="openAdminModal()"
+          class="hidden text-xs sm:text-sm bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg font-medium transition">
+          + მართვა / შეკვეთები
+        </button>
+
+        <button onclick="toggleCart(true)"
+          class="relative flex items-center gap-2 bg-stone-900 hover:bg-stone-800 text-white px-3.5 py-2 rounded-lg text-sm font-medium transition">
+          <span>კალათა</span>
+          <span id="cartCount" class="bg-amber-500 text-stone-950 text-xs font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- მთავარი ბანერი -->
+  <section class="bg-stone-900 text-white py-10 px-4">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-amber-400 mb-2">ახალი კოლექცია • სწრაფი მიწოდება</p>
+        <h1 class="text-2xl sm:text-4xl font-bold leading-tight">შერჩეული ტანსაცმელი ადგილზე მარაგით</h1>
+        <p class="text-stone-300 text-sm mt-2 max-w-xl">აირჩიე სასურველი მოდელი, ზომა და შეუკვეთე მარტივად.</p>
+      </div>
+      <div class="flex gap-2 flex-wrap" id="categoryFilters">
+        <button data-cat="ყველა" class="cat-btn bg-white text-stone-900 px-3.5 py-1.5 rounded-lg text-sm font-medium">ყველა</button>
+        <button data-cat="ზედა" class="cat-btn bg-stone-800 text-stone-200 hover:bg-stone-700 px-3.5 py-1.5 rounded-lg text-sm">ზედები</button>
+        <button data-cat="შარვალი" class="cat-btn bg-stone-800 text-stone-200 hover:bg-stone-700 px-3.5 py-1.5 rounded-lg text-sm">შარვლები</button>
+        <button data-cat="ქურთუკი" class="cat-btn bg-stone-800 text-stone-200 hover:bg-stone-700 px-3.5 py-1.5 rounded-lg text-sm">ქურთუკები</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- პროდუქტების კატალოგი -->
+  <main class="max-w-6xl mx-auto px-4 py-8 flex-1 w-full">
+    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </main>
+
+  <!-- ფუტერი -->
+  <footer class="border-t border-stone-200 bg-white mt-12">
+    <div class="max-w-6xl mx-auto px-4 py-6 flex items-center justify-between text-xs text-stone-500">
+      <span>© 2026 STYLISH. ყველა უფლება დაცულია.</span>
+      <button onclick="handleAdminAccess()" id="footerAdminBtn" class="text-stone-400 hover:text-stone-800 transition">
+        ადმინი
+      </button>
+    </div>
+  </footer>
+
+  <!-- კალათის გვერდითა პანელი -->
+  <div id="cartDrawer" class="fixed inset-0 z-40 hidden">
+    <div onclick="toggleCart(false)" class="absolute inset-0 bg-black/40"></div>
+    <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+      <div class="p-4 border-b border-stone-200 flex items-center justify-between">
+        <h2 class="font-bold text-lg">შენი კალათა</h2>
+        <button onclick="toggleCart(false)" class="text-stone-500 hover:text-stone-900 text-xl px-2">&times;</button>
+      </div>
+
+      <div id="cartItems" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+      <div class="p-4 border-t border-stone-200 bg-stone-50 space-y-3">
+        <div class="flex justify-between font-bold text-base">
+          <span>ჯამი:</span>
+          <span id="cartTotal">0 ₾</span>
+        </div>
+
+        <form id="checkoutForm" onsubmit="submitOrder(event)" class="space-y-2.5 pt-2 border-t border-stone-200">
+          <input required id="custName" type="text" placeholder="სახელი და გვარი"
+            class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white" />
+          <input required id="custPhone" type="tel" placeholder="ტელეფონის ნომერი (მაგ. 555 12 34 56)"
+            class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white" />
+          <input required id="custAddress" type="text" placeholder="მისამართი (ქალაქი, ქუჩა)"
+            class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white" />
+          <button type="submit"
+            class="w-full bg-stone-900 hover:bg-stone-800 text-white py-2.5 rounded-lg text-sm font-semibold transition">
+            შეკვეთის გაფორმება
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ადმინის სამართავი მოდალი -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeAdminModal()" class="absolute inset-0 bg-black/50"></div>
+    <div class="relative bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-6">
+      <div class="flex items-center justify-between border-b border-stone-200 pb-3">
+        <h2 class="text-lg font-bold">მაღაზიის მართვა (ადმინი)</h2>
+        <div class="flex items-center gap-3">
+          <button onclick="resetDemoProducts()" class="text-xs text-amber-700 hover:underline">საწყისი ნივთების აღდგენა</button>
+          <button onclick="logoutAdmin()" class="text-xs text-red-600 hover:underline">გამოსვლა</button>
+          <button onclick="closeAdminModal()" class="text-stone-500 hover:text-stone-900 text-xl">&times;</button>
+        </div>
+      </div>
+
+      <!-- ახალი ნივთის დამატება -->
+      <div>
+        <h3 class="font-semibold text-sm mb-3 text-stone-700">ახალი ტანსაცმლის დამატება</h3>
+        <form onsubmit="addNewProduct(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input required id="pName" type="text" placeholder="დასახელება (მაგ. Oversize ჰუდი)"
+            class="px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+          <input required id="pPrice" type="number" min="1" placeholder="ფასი ლარში (მაგ. 85)"
+            class="px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+          <select id="pCategory" class="px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white">
+            <option value="ზედა">ზედა</option>
+            <option value="შარვალი">შარვალი</option>
+            <option value="ქურთუკი">ქურთუკი</option>
+          </select>
+          <input required id="pStock" type="number" min="0" value="5" placeholder="მარაგში რაოდენობა (ცალი)"
+            class="px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+          <input required id="pSizes" type="text" value="S, M, L, XL" placeholder="ზომები (მძიმით გამოყოფილი)"
+            class="sm:col-span-2 px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+
+          <div class="sm:col-span-2 space-y-2">
+            <label class="text-xs text-stone-600 block">ფოტო კომპიუტერიდან ან ლინკი:</label>
+            <input id="pImageFile" type="file" accept="image/*" onchange="handleImageFileChange(event)"
+              class="w-full text-xs text-stone-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-stone-100 file:text-stone-800 hover:file:bg-stone-200" />
+            <input id="pImage" type="url" placeholder="ან ჩასვი ფოტოს ლინკი (არასავალდებულო)"
+              class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+          </div>
+
+          <button type="submit"
+            class="sm:col-span-2 bg-amber-600 hover:bg-amber-700 text-white py-2 rounded-lg text-sm font-semibold">
+            + დამატება მაღაზიაში
+          </button>
+        </form>
+      </div>
+
+      <!-- შემოსული შეკვეთები -->
+      <div class="border-t border-stone-200 pt-4">
+        <h3 class="font-semibold text-sm mb-3 text-stone-700">შემოსული შეკვეთები (<span id="ordersCount">0</span>)</h3>
+        <div id="ordersList" class="space-y-2 text-sm"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PIN = "DELI";
+    const FALLBACK_IMG = "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=600&q=80";
+
+    const defaultProducts = [
+      {
+        id: 1,
+        name: "შავი Oversize ჰუდი",
+        price: 89,
+        stock: 6,
+        category: "ზედა",
+        sizes: ["S", "M", "L", "XL"],
+        image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 2,
+        name: "კლასიკური Cargo შარვალი",
+        price: 115,
+        stock: 4,
+        category: "შარვალი",
+        sizes: ["M", "L", "XL"],
+        image: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=600&q=80"
+      },
+      {
+        id: 3,
+        name: "თბილი Bomber ქურთუკი",
+        price: 145,
+        stock: 3,
+        category: "ქურთუკი",
+        sizes: ["S", "M", "L"],
+        image: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=600&q=80"
+      }
+    ];
+
+    let products = JSON.parse(localStorage.getItem("store_products"));
+    if (!Array.isArray(products) || products.length === 0) {
+      products = [...defaultProducts];
+      localStorage.setItem("store_products", JSON.stringify(products));
+    }
+
+    let orders = JSON.parse(localStorage.getItem("store_orders")) || [];
+    let cart = [];
+    let activeCategory = "ყველა";
+    let isAdmin = sessionStorage.getItem("is_admin") === "true";
+    let uploadedImageDataUrl = "";
+
+    function saveProducts() {
+      localStorage.setItem("store_products", JSON.stringify(products));
+    }
+
+    function resetDemoProducts() {
+      if (!confirm("აღვადგინოთ საწყისი 3 ნივთი?")) return;
+      products = [...defaultProducts];
+      saveProducts();
+      renderProducts();
+    }
+
+    function handleImageFileChange(e) {
+      const file = e.target.files[0];
+      if (!file) {
+        uploadedImageDataUrl = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedImageDataUrl = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateAdminUI() {
+      document.getElementById("adminBadge").classList.toggle("hidden", !isAdmin);
+      document.getElementById("openAdminPanelBtn").classList.toggle("hidden", !isAdmin);
+      document.getElementById("footerAdminBtn").textContent = isAdmin ? "ადმინ-პანელი" : "ადმინი";
+    }
+
+    function handleAdminAccess() {
+      if (isAdmin) {
+        openAdminModal();
+        return;
+      }
+      const pin = prompt("შეიყვანე ადმინის პაროლი:");
+      if (pin === null) return;
+      if (pin === ADMIN_PIN) {
+        isAdmin = true;
+        sessionStorage.setItem("is_admin", "true");
+        updateAdminUI();
+        renderProducts();
+        openAdminModal();
+      } else {
+        alert("არასწორი პაროლი!");
+      }
+    }
+
+    function logoutAdmin() {
+      isAdmin = false;
+      sessionStorage.removeItem("is_admin");
+      updateAdminUI();
+      renderProducts();
+      closeAdminModal();
+    }
+
+    function openAdminModal() {
+      renderOrders();
+      const modal = document.getElementById("adminModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeAdminModal() {
+      const modal = document.getElementById("adminModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function renderProducts() {
+      const query = document.getElementById("searchInput").value.toLowerCase();
+      const grid = document.getElementById("productGrid");
+
+      const filtered = products.filter(p => {
+        const matchCat = activeCategory === "ყველა" || p.category === activeCategory;
+        const matchSearch = p.name.toLowerCase().includes(query);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="col-span-full text-center text-stone-500 py-10">ამ კატეგორიაში ან ძებნით ნივთები არ მოიძებნა.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const stock = Number(p.stock ?? 5);
+        const outOfStock = stock <= 0;
+        const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ["S", "M", "L", "XL"];
+        return `
+        <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm flex flex-col">
+          <div class="relative h-64 bg-stone-100">
+            <img src="${p.image || FALLBACK_IMG}"
+                 onerror="this.onerror=null;this.src='${FALLBACK_IMG}';"
+                 alt="${p.name}" class="w-full h-full object-cover" />
+            <span class="absolute top-3 left-3 bg-white/90 backdrop-blur px-2.5 py-1 rounded-md text-xs font-medium">
+              ${p.category}
+            </span>
+            ${isAdmin ? `
+              <button onclick="deleteProduct(${p.id})"
+                class="absolute top-3 right-3 bg-red-600 text-white text-xs px-2.5 py-1 rounded-md shadow">
+                წაშლა
+              </button>
+            ` : ''}
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-semibold text-base">${p.name}</h3>
+                <span class="font-bold text-amber-700 whitespace-nowrap">${p.price} ₾</span>
+              </div>
+              <p class="text-xs mt-1 ${outOfStock ? 'text-red-600 font-medium' : 'text-stone-500'}">
+                ${outOfStock ? 'ამოიწურა' : `მარაგშია: ${stock} ცალი`}
+              </p>
+              <div class="mt-3">
+                <label class="text-xs text-stone-500 block mb-1">აირჩიე ზომა:</label>
+                <select id="size-${p.id}" ${outOfStock ? 'disabled' : ''}
+                  class="w-full text-sm border border-stone-300 rounded-lg px-2.5 py-1.5 bg-stone-50 disabled:opacity-50">
+                  ${sizes.map(s => `<option value="${s}">${s}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <button onclick="addToCart(${p.id})" ${outOfStock ? 'disabled' : ''}
+              class="w-full bg-stone-900 hover:bg-stone-800 disabled:bg-stone-300 disabled:text-stone-600 text-white py-2 rounded-lg text-sm font-medium transition">
+              ${outOfStock ? 'არ არის მარაგში' : 'კალათაში დამატება'}
+            </button>
+          </div>
+        </div>
+      `;
+      }).join("");
+    }
+
+    function addNewProduct(e) {
+      e.preventDefault();
+      const imageUrl = document.getElementById("pImage").value.trim();
+      const finalImage = uploadedImageDataUrl || imageUrl;
+
+      const newProd = {
+        id: Date.now(),
+        name: document.getElementById("pName").value.trim(),
+        price: Number(document.getElementById("pPrice").value),
+        stock: Math.max(0, Number(document.getElementById("pStock").value) || 0),
+        category: document.getElementById("pCategory").value,
+        sizes: document.getElementById("pSizes").value.split(",").map(s => s.trim()).filter(Boolean),
+        image: finalImage
+      };
+      products.unshift(newProd);
+      saveProducts();
+      renderProducts();
+      e.target.reset();
+      document.getElementById("pSizes").value = "S, M, L, XL";
+      document.getElementById("pStock").value = "5";
+      uploadedImageDataUrl = "";
+      alert("ნივთი დაემატა მაღაზიაში!");
+    }
+
+    function deleteProduct(id) {
+      if (!confirm("ნამდვილად გინდა ამ ნივთის წაშლა?")) return;
+      products = products.filter(p => p.id !== id);
+      saveProducts();
+      renderProducts();
+    }
+
+    function addToCart(productId) {
+      const product = products.find(p => p.id === productId);
+      const stock = Number(product?.stock ?? 5);
+      if (!product || stock <= 0) {
+        alert("ეს ნივთი ამოიწურა!");
+        return;
+      }
+
+      const totalInCartForProduct = cart
+        .filter(item => item.id === productId)
+        .reduce((sum, item) => sum + item.qty, 0);
+
+      if (totalInCartForProduct >= stock) {
+        alert(`მარაგში მხოლოდ ${stock} ცალია!`);
+        return;
+      }
+
+      const size = document.getElementById(`size-${productId}`).value;
+      const existing = cart.find(item => item.id === productId && item.size === size);
+
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id: product.id, name: product.name, price: product.price, size, qty: 1 });
+      }
+      renderCart();
+      toggleCart(true);
+    }
+
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cartItems");
+      const countEl = document.getElementById("cartCount");
+      const totalEl = document.getElementById("cartTotal");
+
+      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+      const totalPrice = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+      countEl.textContent = totalQty;
+      totalEl.textContent = `${totalPrice} ₾`;
+
+      if (cart.length === 0) {
+        container.innerHTML = `<p class="text-sm text-stone-400 text-center py-10">კალათა ცარიელია</p>`;
+        return;
+      }
+
+      container.innerHTML = cart.map((item, idx) => `
+        <div class="flex items-center justify-between bg-stone-50 p-3 rounded-xl border border-stone-200">
+          <div>
+            <p class="font-medium text-sm">${item.name}</p>
+            <p class="text-xs text-stone-500">ზომა: ${item.size} • რაოდენობა: ${item.qty}</p>
+            <p class="text-xs font-bold text-amber-700 mt-0.5">${item.price * item.qty} ₾</p>
+          </div>
+          <button onclick="removeFromCart(${idx})" class="text-xs text-red-500 hover:underline">წაშლა</button>
+        </div>
+      `).join("");
+    }
+
+    function toggleCart(show) {
+      document.getElementById("cartDrawer").classList.toggle("hidden", !show);
+    }
+
+    function submitOrder(e) {
+      e.preventDefault();
+      if (cart.length === 0) {
+        alert("კალათა ცარიელია!");
+        return;
+      }
+
+      const qtyByProduct = {};
+      for (const item of cart) {
+        qtyByProduct[item.id] = (qtyByProduct[item.id] || 0) + item.qty;
+      }
+      for (const [prodId, neededQty] of Object.entries(qtyByProduct)) {
+        const prod = products.find(p => p.id === Number(prodId));
+        const available = Number(prod?.stock ?? 5);
+        if (!prod || available < neededQty) {
+          alert(`მარაგი არასაკმარისია ნივთისთვის: ${prod ? prod.name : ""}`);
+          return;
+        }
+      }
+
+      for (const [prodId, neededQty] of Object.entries(qtyByProduct)) {
+        const prod = products.find(p => p.id === Number(prodId));
+        prod.stock = Math.max(0, Number(prod.stock ?? 5) - neededQty);
+      }
+      saveProducts();
+      renderProducts();
+
+      const order = {
+        id: Date.now(),
+        customer: document.getElementById("custName").value,
+        phone: document.getElementById("custPhone").value,
+        address: document.getElementById("custAddress").value,
+        items: [...cart],
+        total: cart.reduce((sum, i) => sum + i.price * i.qty, 0),
+        date: new Date().toLocaleString("ka-GE")
+      };
+      orders.unshift(order);
+      localStorage.setItem("store_orders", JSON.stringify(orders));
+
+      cart = [];
+      renderCart();
+      e.target.reset();
+      toggleCart(false);
+      alert("შეკვეთა მიღებულია! მადლობა შენაძენისთვის.");
+    }
+
+    function renderOrders() {
+      document.getElementById("ordersCount").textContent = orders.length;
+      const list = document.getElementById("ordersList");
+      if (orders.length === 0) {
+        list.innerHTML = `<p class="text-stone-400">შეკვეთები ჯერ არ არის.</p>`;
+        return;
+      }
+      list.innerHTML = orders.map(o => `
+        <div class="p-3 rounded-lg bg-stone-50 border border-stone-200 space-y-1">
+          <div class="flex justify-between font-semibold">
+            <span>${o.customer} (${o.phone})</span>
+            <span class="text-amber-700">${o.total} ₾</span>
+          </div>
+          <p class="text-xs text-stone-500">მისამართი: ${o.address} • ${o.date}</p>
+          <p class="text-xs text-stone-700">
+            ნივთები: ${o.items.map(i => `${i.name} [${i.size}] x${i.qty}`).join(", ")}
+          </p>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderProducts);
+    document.querySelectorAll(".cat-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.cat;
+        document.querySelectorAll(".cat-btn").forEach(b => {
+          b.className = "cat-btn bg-stone-800 text-stone-200 hover:bg-stone-700 px-3.5 py-1.5 rounded-lg text-sm";
+        });
+        btn.className = "cat-btn bg-white text-stone-900 px-3.5 py-1.5 rounded-lg text-sm font-medium";
+        renderProducts();
+      });
+    });
+
+    updateAdminUI();
+    renderProducts();
+    renderCart();
+  </script>
+</body>
+</html>
